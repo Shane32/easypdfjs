@@ -216,6 +216,19 @@ export abstract class EasyPdf {
   abstract finishPolygon(border: boolean, fill: boolean, eoFill?: boolean): this;
 
   /**
+   * Clips drawing to the current path without painting it. Has no effect if there is no pending path.
+   * @returns A function that restores the previous clip
+   */
+  abstract clip(): () => void;
+
+  /**
+   * Finishes any pending line and clips drawing to a rectangle relative to the page margins in the current scale mode.
+   * @throws {Error} If no page exists
+   * @returns A function that restores the previous clip
+   */
+  abstract clip(rectangle: { x: number; y: number; width: number; height: number }): () => void;
+
+  /**
    * Draws a circle at the current drawing position
    * @param radius - The radius of the circle
    * @param border - Whether to draw a border around the circle (default: true)

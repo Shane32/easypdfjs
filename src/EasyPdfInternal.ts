@@ -3,8 +3,14 @@ import {
   PDFDocument,
   PDFPage,
   PDFImage,
+  PDFOperator,
+  clip as pdfClip,
   concatTransformationMatrix,
+  endPath,
   grayscale,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle as pdfRectangle,
   setFillingColor,
   setStrokingColor,
   PDFName,
@@ -35,6 +41,15 @@ import {
   writeLines,
 } from "./utils/FontUtils";
 
+interface ClipState {
+  lineStyle: LineStyle | null;
+  strokeOpacity: number;
+  fillOpacity: number;
+  strokeColor: PDFOperator;
+  fillColor: PDFOperator;
+  margins: { readonly left: number; readonly top: number };
+}
+
 /**
  * Internal implementation of EasyPdf
  *
@@ -63,6 +78,9 @@ export class EasyPdfInternal extends EasyPdf {
   /** Current fill color */
   private _fillColor: Color = grayscale(0);
 
+  private _strokeColorOperator = setStrokingColor(this._foreColor);
+  private _fillColorOperator = setFillingColor(this._fillColor);
+
   private _opacity = 1;
   private _fillOpacity: number | undefined;
   private _lastStrokeOpacity = 1;
@@ -77,6 +95,8 @@ export class EasyPdfInternal extends EasyPdf {
 
   /** Path state for drawing operations */
   readonly pathState: PathState;
+
+  private readonly _clipStates: ClipState[] = [];
 
   /** Total page dimensions in points */
   pageSizeInternal: { readonly width: number; readonly height: number } = { width: 0, height: 0 };
@@ -374,6 +394,8 @@ export class EasyPdfInternal extends EasyPdf {
     const pageWidth = options.landscape ? height : width;
     const pageHeight = options.landscape ? width : height;
 
+    this.restoreClips(0, false);
+
     // Create new page
     this.pdfPage = this._pdf.addPage([pageWidth, pageHeight]);
     // Resource names and applied styles are page-local. Embedded fonts remain document-wide.
@@ -382,7 +404,9 @@ export class EasyPdfInternal extends EasyPdf {
     this._lastSetLineStyle = null;
     this._lastStrokeOpacity = 1;
     this._lastFillOpacity = 1;
-    this.pdfPage.pushOperators(setStrokingColor(this._foreColor), setFillingColor(this._fillColor));
+    this._strokeColorOperator = setStrokingColor(this._foreColor);
+    this._fillColorOperator = setFillingColor(this._fillColor);
+    this.pdfPage.pushOperators(this._strokeColorOperator, this._fillColorOperator);
 
     // Set margins (convert to points if needed)
     this.marginsInternal = margins;
@@ -408,6 +432,7 @@ export class EasyPdfInternal extends EasyPdf {
   async save(): Promise<Uint8Array> {
     // Ensure page exists
     this.ensurePageExists();
+    this.restoreClips();
 
     // Set metadata only if values exist
     if (this._metadata.title) this._pdf.setTitle(this._metadata.title);
@@ -553,6 +578,64 @@ export class EasyPdfInternal extends EasyPdf {
     return this;
   }
 
+  clip(rectangle?: { x: number; y: number; width: number; height: number }): () => void {
+    let path: PDFOperator[];
+    if (rectangle !== undefined) {
+      path = [
+        pdfRectangle(
+          this.toPoints(rectangle.x, "rectangle.x"),
+          this.toPoints(rectangle.y, "rectangle.y"),
+          this.toPoints(rectangle.width, "rectangle.width"),
+          this.toPoints(rectangle.height, "rectangle.height"),
+        ),
+      ];
+      this.finishLine();
+    } else {
+      if (!this.pathState.hasPath) return () => {};
+      path = this.pathState.takePathOperators();
+    }
+
+    const state: ClipState = {
+      lineStyle: this._lastSetLineStyle,
+      strokeOpacity: this._lastStrokeOpacity,
+      fillOpacity: this._lastFillOpacity,
+      strokeColor: this._strokeColorOperator,
+      fillColor: this._fillColorOperator,
+      margins: this.marginsInternal,
+    };
+    this.pdfPage.pushOperators(pushGraphicsState(), ...path, pdfClip(), endPath());
+    this._clipStates.push(state);
+
+    return () => {
+      const index = this._clipStates.indexOf(state);
+      if (index !== -1) this.restoreClips(index);
+    };
+  }
+
+  private restoreClips(index = 0, keepDrawingState = true): void {
+    const state = this._clipStates[index];
+    if (!state) return;
+
+    this.pathState.drawLine();
+    const page = this.pdfPage;
+    while (this._clipStates.length > index) {
+      page.pushOperators(popGraphicsState());
+      this._clipStates.pop();
+    }
+
+    if (!keepDrawingState) return;
+
+    // The graphics-state stack also restores styles and the CTM. Keep the library's current drawing settings.
+    this._lastSetLineStyle = state.lineStyle;
+    this._lastStrokeOpacity = state.strokeOpacity;
+    this._lastFillOpacity = state.fillOpacity;
+    if (this._strokeColorOperator !== state.strokeColor) page.pushOperators(this._strokeColorOperator);
+    if (this._fillColorOperator !== state.fillColor) page.pushOperators(this._fillColorOperator);
+    const left = this.marginsInternal.left - state.margins.left;
+    const top = this.marginsInternal.top - state.margins.top;
+    if (left !== 0 || top !== 0) page.pushOperators(concatTransformationMatrix(1, 0, 0, 1, left, top));
+  }
+
   /** Draws an circle at the current position */
   circle(radius: number, border = true, fill = false): this {
     return this.ellipse(radius, radius, border, fill);
@@ -598,7 +681,9 @@ export class EasyPdfInternal extends EasyPdf {
 
   set foreColor(value: Color) {
     this.finishLine();
-    this.pdfPage.pushOperators(setStrokingColor(value));
+    const operator = setStrokingColor(value);
+    this.pdfPage.pushOperators(operator);
+    this._strokeColorOperator = operator;
     this._foreColor = value;
   }
 
@@ -608,7 +693,9 @@ export class EasyPdfInternal extends EasyPdf {
 
   set fillColor(value: Color) {
     this.finishLine();
-    this.pdfPage.pushOperators(setFillingColor(value));
+    const operator = setFillingColor(value);
+    this.pdfPage.pushOperators(operator);
+    this._fillColorOperator = operator;
     this._fillColor = value;
   }
 
