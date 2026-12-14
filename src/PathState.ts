@@ -231,8 +231,7 @@ export class PathState {
     }
 
     if (border || fill || eoFill) {
-      const fillOpacity = fill || eoFill ? this._easyPdfInternal.fillOpacity : undefined;
-      this._easyPdfInternal.applyOpacity(fillOpacity);
+      this._easyPdfInternal.applyOpacity(Boolean(fill || eoFill));
       this._easyPdfInternal.pdfPage.pushOperators(...pathOperators);
     }
 

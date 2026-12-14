@@ -140,7 +140,8 @@ export class EasyPdfInternal extends EasyPdf {
   }
 
   /** Applies the drawing opacity and optional shape fill opacity to the current page. */
-  applyOpacity(fillOpacity = this._opacity): void {
+  applyOpacity(useFillOpacity = false): void {
+    const fillOpacity = useFillOpacity ? (this._fillOpacity ?? this._opacity) : this._opacity;
     if (this._lastStrokeOpacity === this._opacity && this._lastFillOpacity === fillOpacity) return;
 
     const page = this.pdfPage;
