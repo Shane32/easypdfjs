@@ -179,6 +179,8 @@ export class PathState {
    * @param options - Optional line drawing options
    */
   drawLine(): void {
+    const page = this._easyPdfInternal.pdfPage;
+
     // Return if no segments exist
     if (this._segments.length === 0) {
       return;
@@ -188,8 +190,7 @@ export class PathState {
     // style HAS changed, we want to be able to draw the current path with the old style.
 
     // Generate path operators and add stroke operator
-    this._easyPdfInternal.applyOpacity();
-    this._easyPdfInternal.pdfPage.pushOperators(...this.generatePathOperators(), pdfStroke());
+    page.pushOperators(...this.generatePathOperators(), pdfStroke());
   }
 
   /**
@@ -199,6 +200,8 @@ export class PathState {
    * @param eoFill - Whether to use even-odd fill rule
    */
   drawPolygon(border?: boolean, fill?: boolean, eoFill?: boolean): void {
+    const page = this._easyPdfInternal.pdfPage;
+
     // Return if no segments exist
     if (this._segments.length === 0) {
       return;
@@ -214,25 +217,22 @@ export class PathState {
     if (border) {
       if (eoFill) {
         // Fill with even-odd rule and stroke
-        pathOperators.push(pdfEoFillStroke());
+        page.pushOperators(...pathOperators, pdfEoFillStroke());
       } else if (fill) {
         // Fill and stroke
-        pathOperators.push(pdfFillStroke());
+        page.pushOperators(...pathOperators, pdfFillStroke());
       } else {
         // Just stroke
-        pathOperators.push(pdfCloseStroke());
+        page.pushOperators(...pathOperators, pdfCloseStroke());
       }
     } else if (eoFill) {
       // Fill with even-odd rule
-      pathOperators.push(pdfEoFill());
+      page.pushOperators(...pathOperators, pdfEoFill());
     } else if (fill) {
       // Fill
-      pathOperators.push(pdfFill());
-    }
-
-    if (border || fill || eoFill) {
-      this._easyPdfInternal.applyOpacity();
-      this._easyPdfInternal.pdfPage.pushOperators(...pathOperators);
+      page.pushOperators(...pathOperators, pdfFill());
+    } else {
+      // No fill or stroke; do nothing
     }
 
     // Restore the position to the start point

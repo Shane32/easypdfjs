@@ -131,7 +131,6 @@ export function drawBarcode(
   operators.push(fill());
 
   // Push all operators to the page
-  pdf.applyOpacity();
   pdf.pdfPage.pushOperators(...operators);
 }
 
@@ -285,6 +284,5 @@ export function drawQRCode(
   operators.push(fill());
 
   // Push all operators to the page
-  pdf.applyOpacity();
   pdf.pdfPage.pushOperators(...operators);
 }

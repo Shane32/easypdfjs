@@ -465,7 +465,6 @@ function writeLineInternal(
   }
 
   // Draw text
-  easyPdf.applyOpacity();
   drawTextWithWordSpacing(
     easyPdf,
     text,
