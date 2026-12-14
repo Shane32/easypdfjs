@@ -465,6 +465,7 @@ function writeLineInternal(
   }
 
   // Draw text
+  easyPdf.applyOpacity();
   drawTextWithWordSpacing(
     easyPdf,
     text,
@@ -621,7 +622,7 @@ export function drawTextWithWordSpacing(
     }
 
     operators.push(popGraphicsState());
-    easyPdf.pushDrawingOperators(operators);
+    easyPdf.pdfPage.pushOperators(...operators);
   }
 }
 
@@ -743,7 +744,7 @@ export function drawTextRaw(
   operators.push(popGraphicsState());
 
   // Push all operators
-  easyPdf.pushDrawingOperators(operators);
+  easyPdf.pdfPage.pushOperators(...operators);
 }
 
 /**

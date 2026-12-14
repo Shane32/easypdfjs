@@ -3,51 +3,58 @@ import { join } from "path";
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFPage, PDFRawStream } from "pdf-lib";
 import { EasyPdf } from "../src/index";
 
+function pageOperators(page: PDFPage): string[] {
+  const contents = page.node.lookup(PDFName.of("Contents"), PDFArray);
+  return contents
+    .asArray()
+    .map((reference) => {
+      const stream = page.doc.context.lookup(reference);
+      if (!(stream instanceof PDFRawStream)) throw new Error("Expected a saved page content stream");
+      return Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
+    })
+    .join("\n")
+    .split("\n");
+}
+
 function paintedOpacity(page: PDFPage) {
   const resources = page.node.Resources()?.lookupMaybe(PDFName.of("ExtGState"), PDFDict);
-  const contents = page.node.lookup(PDFName.of("Contents"), PDFArray);
   const stack: { stroke: number; fill: number }[] = [];
   const paints: { operator: string; stroke?: number; fill?: number }[] = [];
   let opacity = { stroke: 1, fill: 1 };
 
-  for (const reference of contents.asArray()) {
-    const stream = page.doc.context.lookup(reference);
-    if (!(stream instanceof PDFRawStream)) throw new Error("Expected a saved page content stream");
-
-    for (const line of Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1").split("\n")) {
-      const operator = line.slice(line.lastIndexOf(" ") + 1);
-      switch (operator) {
-        case "q":
-          stack.push(opacity);
-          break;
-        case "Q":
-          opacity = stack.pop()!;
-          break;
-        case "gs": {
-          const state = resources!.lookup(PDFName.of(line.slice(1, -3)), PDFDict);
-          opacity = {
-            stroke: state.lookupMaybe(PDFName.of("CA"), PDFNumber)?.asNumber() ?? opacity.stroke,
-            fill: state.lookupMaybe(PDFName.of("ca"), PDFNumber)?.asNumber() ?? opacity.fill,
-          };
-          break;
-        }
-        case "S":
-        case "s":
-          paints.push({ operator, stroke: opacity.stroke });
-          break;
-        case "B":
-        case "b":
-        case "B*":
-        case "b*":
-          paints.push({ operator, ...opacity });
-          break;
-        case "f":
-        case "f*":
-        case "TJ":
-        case "Do":
-          paints.push({ operator, fill: opacity.fill });
-          break;
+  for (const line of pageOperators(page)) {
+    const operator = line.slice(line.lastIndexOf(" ") + 1);
+    switch (operator) {
+      case "q":
+        stack.push(opacity);
+        break;
+      case "Q":
+        opacity = stack.pop()!;
+        break;
+      case "gs": {
+        const state = resources!.lookup(PDFName.of(line.slice(1, -3)), PDFDict);
+        opacity = {
+          stroke: state.lookupMaybe(PDFName.of("CA"), PDFNumber)?.asNumber() ?? opacity.stroke,
+          fill: state.lookupMaybe(PDFName.of("ca"), PDFNumber)?.asNumber() ?? opacity.fill,
+        };
+        break;
       }
+      case "S":
+      case "s":
+        paints.push({ operator, stroke: opacity.stroke });
+        break;
+      case "B":
+      case "b":
+      case "B*":
+      case "b*":
+        paints.push({ operator, ...opacity });
+        break;
+      case "f":
+      case "f*":
+      case "TJ":
+      case "Do":
+        paints.push({ operator, fill: opacity.fill });
+        break;
     }
   }
   return paints;
@@ -97,6 +104,28 @@ describe("Drawing opacity", () => {
       { operator: "b", stroke: 0.6, fill: 0.6 },
       { operator: "b", stroke: 1, fill: 1 },
     ]);
+  });
+
+  test("keeps drawing opacity active until it changes and reuses existing opacity resources", async () => {
+    const pdf = await EasyPdf.create();
+    pdf.newPage({ width: 200, height: 200 });
+    const rectangle = { width: 50, height: 20, fill: true };
+
+    pdf.opacity = 0.5;
+    pdf.moveTo(10, 10).rectangle(rectangle);
+    pdf.moveTo(10, 40).rectangle(rectangle);
+    pdf.opacity = 1;
+    pdf.moveTo(10, 70).rectangle(rectangle);
+    pdf.opacity = 0.5;
+    pdf.moveTo(10, 100).rectangle(rectangle);
+
+    const doc = await PDFDocument.load(await pdf.save());
+    const operators = pageOperators(doc.getPage(0));
+    const opacityOperators = operators.filter((line) => line === "q" || line === "Q" || line.endsWith(" gs"));
+    expect(opacityOperators).toHaveLength(3);
+    expect(opacityOperators.every((line) => line.endsWith(" gs"))).toBe(true);
+    expect(opacityOperators[1]).not.toBe(opacityOperators[0]);
+    expect(opacityOperators[2]).toBe(opacityOperators[0]);
   });
 
   test("finishes pending lines at their old opacity and preserves opacity across pages and state restores", async () => {

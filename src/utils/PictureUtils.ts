@@ -82,10 +82,11 @@ export function paintPicture(easyPdf: EasyPdfInternal, image: PDFImage, options?
   imageHeight = -imageHeight;
 
   // Draw the image
-  easyPdf.pushDrawingOperators([
+  easyPdf.applyOpacity();
+  easyPdf.pdfPage.pushOperators(
     pushGraphicsState(),
     concatTransformationMatrix(imageWidth, 0, 0, imageHeight, x, y),
     drawObject(easyPdf.pdfPage.node.newXObject("Image", image.ref)),
-    popGraphicsState(),
-  ]);
+    popGraphicsState()
+  );
 }

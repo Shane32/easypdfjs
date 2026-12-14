@@ -188,7 +188,8 @@ export class PathState {
     // style HAS changed, we want to be able to draw the current path with the old style.
 
     // Generate path operators and add stroke operator
-    this._easyPdfInternal.pushDrawingOperators([...this.generatePathOperators(), pdfStroke()]);
+    this._easyPdfInternal.applyOpacity();
+    this._easyPdfInternal.pdfPage.pushOperators(...this.generatePathOperators(), pdfStroke());
   }
 
   /**
@@ -231,7 +232,8 @@ export class PathState {
 
     if (border || fill || eoFill) {
       const fillOpacity = fill || eoFill ? this._easyPdfInternal.fillOpacity : undefined;
-      this._easyPdfInternal.pushDrawingOperators(pathOperators, fillOpacity);
+      this._easyPdfInternal.applyOpacity(fillOpacity);
+      this._easyPdfInternal.pdfPage.pushOperators(...pathOperators);
     }
 
     // Restore the position to the start point

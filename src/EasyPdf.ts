@@ -139,7 +139,7 @@ export abstract class EasyPdf {
 
   /**
    * Gets the underlying PDF page for advanced usage
-   * @remarks Use with caution - bypasses the abstraction layer
+   * @remarks Direct drawing uses the page's active PDF graphics state.
    * @throws {Error} If no page exists
    */
   abstract get pdfPage(): PDFPage;

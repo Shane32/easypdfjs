@@ -9,9 +9,6 @@ import {
   setStrokingColor,
   PDFName,
   PDFFont,
-  PDFOperator,
-  popGraphicsState,
-  pushGraphicsState,
   setGraphicsState,
 } from "pdf-lib";
 import { EasyPdf } from "./EasyPdf";
@@ -68,6 +65,8 @@ export class EasyPdfInternal extends EasyPdf {
 
   private _opacity = 1;
   private _fillOpacity: number | undefined;
+  private _lastStrokeOpacity = 1;
+  private _lastFillOpacity = 1;
   private readonly opacityKeys = new Map<string, PDFName>();
 
   /** Current picture alignment */
@@ -140,14 +139,11 @@ export class EasyPdfInternal extends EasyPdf {
     return this;
   }
 
-  /** Applies opacity to a paint operation within its own PDF graphics state. */
-  pushDrawingOperators(operators: PDFOperator[], fillOpacity = this._opacity): void {
-    const page = this.pdfPage;
-    if (this._opacity === 1 && fillOpacity === 1) {
-      page.pushOperators(...operators);
-      return;
-    }
+  /** Applies the drawing opacity and optional shape fill opacity to the current page. */
+  applyOpacity(fillOpacity = this._opacity): void {
+    if (this._lastStrokeOpacity === this._opacity && this._lastFillOpacity === fillOpacity) return;
 
+    const page = this.pdfPage;
     const pair = `${this._opacity},${fillOpacity}`;
     let key = this.opacityKeys.get(pair);
     if (!key) {
@@ -156,7 +152,9 @@ export class EasyPdfInternal extends EasyPdf {
       this.opacityKeys.set(pair, key);
     }
 
-    page.pushOperators(pushGraphicsState(), setGraphicsState(key), ...operators, popGraphicsState());
+    page.pushOperators(setGraphicsState(key));
+    this._lastStrokeOpacity = this._opacity;
+    this._lastFillOpacity = fillOpacity;
   }
 
   /** Ensures a page exists before performing operations */
@@ -434,6 +432,8 @@ export class EasyPdfInternal extends EasyPdf {
   }
   set pdfPage(value: PDFPage) {
     this._pdfPageInternal = value;
+    this._lastStrokeOpacity = 1;
+    this._lastFillOpacity = 1;
     this.opacityKeys.clear();
   }
 
