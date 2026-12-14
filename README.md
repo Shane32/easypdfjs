@@ -114,6 +114,8 @@ fs.writeFileSync('document.pdf', pdfBytes);
 |---------------------------|-------------|
 | foreColor                 | Gets or sets the color for printing text, lines and borders |
 | fillColor                 | Gets or sets the color for filling polygons and drawing barcodes |
+| opacity                   | Gets or sets stroke opacity |
+| fillOpacity               | Gets or sets opacity for fills, text, pictures, barcodes, and QR codes. Uses `opacity` when unset |
 | lineStyle                 | Gets or sets the style used to draw lines and borders |
 | lineStyle.capStyle        | Gets or sets the style used to draw the end of a line |
 | lineStyle.joinStyle       | Gets or sets the style used to draw joined line segments and borders |
@@ -282,6 +284,16 @@ pdf.moveTo(1, 5)
   .finishPolygon(true, true);
 ```
 
+Set `fillOpacity` to give a shape a translucent fill and an opaque border.
+
+```javascript
+const restore = pdf.saveState();
+pdf.opacity = 1;
+pdf.fillOpacity = 0.25;
+pdf.moveTo(1, 1).rectangle({ width: 2, height: 1, fill: true });
+restore();
+```
+
 ### Adding Images
 
 ```javascript
@@ -301,6 +313,10 @@ pdf.pictureAlignment = PictureAlignment.LeftTop;
 pdf.scaleMode = ScaleMode.Inches;
 pdf.paintPicture(image, { width: 3 });
 ```
+
+> **Note**
+>
+> Pictures use `fillOpacity` when set and `opacity` otherwise.
 
 ### Adding Barcodes and QR Codes
 

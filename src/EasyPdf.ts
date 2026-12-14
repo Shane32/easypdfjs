@@ -281,6 +281,18 @@ export abstract class EasyPdf {
   abstract set fillColor(value: Color);
 
   /**
+   * Gets the stroke opacity from 0 to 1, where 1 is opaque.
+   */
+  abstract get opacity(): number;
+  abstract set opacity(value: number);
+
+  /**
+   * Gets the nonstroking opacity from 0 to 1, where 1 is opaque. Uses `opacity` when unset.
+   */
+  abstract get fillOpacity(): number | undefined;
+  abstract set fillOpacity(value: number | undefined);
+
+  /**
    * Saves the current drawing state and returns a function that can be used to restore it
    */
   abstract saveState(): () => void;
@@ -290,7 +302,7 @@ export abstract class EasyPdf {
   abstract set pictureAlignment(value: PictureAlignment);
 
   /**
-   * Paints a picture at the current drawing position
+   * Paints a picture at the current drawing position using `fillOpacity` if set, or `opacity` otherwise
    * @param image - The PDFImage to paint
    * @param options - Options for painting the image
    * @param options.dpi - Optional dots per inch for scaling (default: 96)

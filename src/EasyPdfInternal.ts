@@ -9,6 +9,7 @@ import {
   setStrokingColor,
   PDFName,
   PDFFont,
+  setGraphicsState,
 } from "pdf-lib";
 import { EasyPdf } from "./EasyPdf";
 import { ScaleMode } from "./ScaleMode";
@@ -61,6 +62,12 @@ export class EasyPdfInternal extends EasyPdf {
 
   /** Current fill color */
   private _fillColor: Color = grayscale(0);
+
+  private _opacity = 1;
+  private _fillOpacity: number | undefined;
+  private _lastStrokeOpacity = 1;
+  private _lastFillOpacity = 1;
+  private readonly _opacityKeys = new Map<string, PDFName>();
 
   /** Current picture alignment */
   private _pictureAlignment: PictureAlignment = PictureAlignment.LeftTop;
@@ -123,13 +130,31 @@ export class EasyPdfInternal extends EasyPdf {
     this._lineStyle = value;
   }
 
-  /** Applies the current line style settings to the PDF page */
+  /** Applies the current line style and opacity to the PDF page */
   setLineStyle(): this {
     this.ensurePageExists();
 
     this._lastSetLineStyle = applyLineStyle(this.pdfPage, this._lineStyle, this._lastSetLineStyle, this._pdf);
-
+    this.applyOpacity();
     return this;
+  }
+
+  private applyOpacity(): void {
+    const fillOpacity = this._fillOpacity ?? this._opacity;
+    if (this._lastStrokeOpacity === this._opacity && this._lastFillOpacity === fillOpacity) return;
+
+    const page = this.pdfPage;
+    const pair = `${this._opacity},${fillOpacity}`;
+    let key = this._opacityKeys.get(pair);
+    if (!key) {
+      const state = this._pdf.context.obj({ Type: "ExtGState", CA: this._opacity, ca: fillOpacity });
+      key = page.node.newExtGState("Opacity", state);
+      this._opacityKeys.set(pair, key);
+    }
+
+    page.pushOperators(setGraphicsState(key));
+    this._lastStrokeOpacity = this._opacity;
+    this._lastFillOpacity = fillOpacity;
   }
 
   /** Ensures a page exists before performing operations */
@@ -351,9 +376,12 @@ export class EasyPdfInternal extends EasyPdf {
 
     // Create new page
     this.pdfPage = this._pdf.addPage([pageWidth, pageHeight]);
-    // Font resource names are page-local; embedded fonts remain document-wide.
+    // Resource names and applied styles are page-local. Embedded fonts remain document-wide.
     this.fontKeys.length = 0;
+    this._opacityKeys.clear();
     this._lastSetLineStyle = null;
+    this._lastStrokeOpacity = 1;
+    this._lastFillOpacity = 1;
     this.pdfPage.pushOperators(setStrokingColor(this._foreColor), setFillingColor(this._fillColor));
 
     // Set margins (convert to points if needed)
@@ -584,6 +612,34 @@ export class EasyPdfInternal extends EasyPdf {
     this._fillColor = value;
   }
 
+  get opacity(): number {
+    return this._opacity;
+  }
+
+  set opacity(value: number) {
+    this.validateOpacity(value, "opacity");
+    if (value === this._opacity) return;
+    if (this._pdfPageInternal) this.finishLine();
+    this._opacity = value;
+  }
+
+  get fillOpacity(): number | undefined {
+    return this._fillOpacity;
+  }
+
+  set fillOpacity(value: number | undefined) {
+    if (value !== undefined) this.validateOpacity(value, "fillOpacity");
+    if (value === this._fillOpacity) return;
+    if (this._pdfPageInternal) this.finishLine();
+    this._fillOpacity = value;
+  }
+
+  private validateOpacity(value: number, name: string): void {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new RangeError(`${name} must be a finite number from 0 to 1.`);
+    }
+  }
+
   /** Saves the current drawing state and returns a function that can be used to restore it */
   saveState(): () => void {
     this.finishLine();
@@ -591,6 +647,8 @@ export class EasyPdfInternal extends EasyPdf {
     const position = this.position;
     const foreColor = this.foreColor;
     const fillColor = this.fillColor;
+    const opacity = this.opacity;
+    const fillOpacity = this.fillOpacity;
     const lineStyle = cloneLineStyle(this.lineStyle);
     const margins = this.margins;
     const textAlignment = this.textAlignment;
@@ -601,6 +659,8 @@ export class EasyPdfInternal extends EasyPdf {
       this.position = position;
       this.foreColor = foreColor;
       this.fillColor = fillColor;
+      this.opacity = opacity;
+      this.fillOpacity = fillOpacity;
       this.lineStyle = lineStyle;
       this.margins = margins;
       this.textAlignment = textAlignment;
