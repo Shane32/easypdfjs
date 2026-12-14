@@ -132,6 +132,8 @@ export class EasyPdfInternal extends EasyPdf {
 
   /** Applies the current line style and opacity to the PDF page */
   setLineStyle(): this {
+    this.ensurePageExists();
+
     this._lastSetLineStyle = applyLineStyle(this.pdfPage, this._lineStyle, this._lastSetLineStyle, this._pdf);
     this.applyOpacity();
     return this;
