@@ -67,7 +67,7 @@ export class EasyPdfInternal extends EasyPdf {
   private _fillOpacity: number | undefined;
   private _lastStrokeOpacity = 1;
   private _lastFillOpacity = 1;
-  private readonly opacityKeys = new Map<string, PDFName>();
+  private readonly _opacityKeys = new Map<string, PDFName>();
 
   /** Current picture alignment */
   private _pictureAlignment: PictureAlignment = PictureAlignment.LeftTop;
@@ -145,11 +145,11 @@ export class EasyPdfInternal extends EasyPdf {
 
     const page = this.pdfPage;
     const pair = `${this._opacity},${fillOpacity}`;
-    let key = this.opacityKeys.get(pair);
+    let key = this._opacityKeys.get(pair);
     if (!key) {
       const state = this._pdf.context.obj({ Type: "ExtGState", CA: this._opacity, ca: fillOpacity });
       key = page.node.newExtGState("Opacity", state);
-      this.opacityKeys.set(pair, key);
+      this._opacityKeys.set(pair, key);
     }
 
     page.pushOperators(setGraphicsState(key));
@@ -378,7 +378,7 @@ export class EasyPdfInternal extends EasyPdf {
     this.pdfPage = this._pdf.addPage([pageWidth, pageHeight]);
     // Resource names and applied styles are page-local. Embedded fonts remain document-wide.
     this.fontKeys.length = 0;
-    this.opacityKeys.clear();
+    this._opacityKeys.clear();
     this._lastSetLineStyle = null;
     this._lastStrokeOpacity = 1;
     this._lastFillOpacity = 1;
