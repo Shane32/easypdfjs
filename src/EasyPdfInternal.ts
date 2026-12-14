@@ -9,6 +9,10 @@ import {
   setStrokingColor,
   PDFName,
   PDFFont,
+  PDFOperator,
+  popGraphicsState,
+  pushGraphicsState,
+  setGraphicsState,
 } from "pdf-lib";
 import { EasyPdf } from "./EasyPdf";
 import { ScaleMode } from "./ScaleMode";
@@ -61,6 +65,10 @@ export class EasyPdfInternal extends EasyPdf {
 
   /** Current fill color */
   private _fillColor: Color = grayscale(0);
+
+  private _opacity = 1;
+  private _fillOpacity: number | undefined;
+  private readonly opacityKeys = new Map<string, PDFName>();
 
   /** Current picture alignment */
   private _pictureAlignment: PictureAlignment = PictureAlignment.LeftTop;
@@ -130,6 +138,25 @@ export class EasyPdfInternal extends EasyPdf {
     this._lastSetLineStyle = applyLineStyle(this.pdfPage, this._lineStyle, this._lastSetLineStyle, this._pdf);
 
     return this;
+  }
+
+  /** Applies opacity to a paint operation within its own PDF graphics state. */
+  pushDrawingOperators(operators: PDFOperator[], fillOpacity = this._opacity): void {
+    const page = this.pdfPage;
+    if (this._opacity === 1 && fillOpacity === 1) {
+      page.pushOperators(...operators);
+      return;
+    }
+
+    const pair = `${this._opacity},${fillOpacity}`;
+    let key = this.opacityKeys.get(pair);
+    if (!key) {
+      const state = this._pdf.context.obj({ Type: "ExtGState", CA: this._opacity, ca: fillOpacity });
+      key = page.node.newExtGState("Opacity", state);
+      this.opacityKeys.set(pair, key);
+    }
+
+    page.pushOperators(pushGraphicsState(), setGraphicsState(key), ...operators, popGraphicsState());
   }
 
   /** Ensures a page exists before performing operations */
@@ -407,6 +434,7 @@ export class EasyPdfInternal extends EasyPdf {
   }
   set pdfPage(value: PDFPage) {
     this._pdfPageInternal = value;
+    this.opacityKeys.clear();
   }
 
   /** Moves the drawing position to a specific coordinate */
@@ -584,6 +612,34 @@ export class EasyPdfInternal extends EasyPdf {
     this._fillColor = value;
   }
 
+  get opacity(): number {
+    return this._opacity;
+  }
+
+  set opacity(value: number) {
+    this.validateOpacity(value, "opacity");
+    if (value === this._opacity) return;
+    if (this._pdfPageInternal) this.finishLine();
+    this._opacity = value;
+  }
+
+  get fillOpacity(): number | undefined {
+    return this._fillOpacity;
+  }
+
+  set fillOpacity(value: number | undefined) {
+    if (value !== undefined) this.validateOpacity(value, "fillOpacity");
+    if (value === this._fillOpacity) return;
+    if (this._pdfPageInternal) this.finishLine();
+    this._fillOpacity = value;
+  }
+
+  private validateOpacity(value: number, name: string): void {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new RangeError(`${name} must be a finite number from 0 to 1.`);
+    }
+  }
+
   /** Saves the current drawing state and returns a function that can be used to restore it */
   saveState(): () => void {
     this.finishLine();
@@ -591,6 +647,8 @@ export class EasyPdfInternal extends EasyPdf {
     const position = this.position;
     const foreColor = this.foreColor;
     const fillColor = this.fillColor;
+    const opacity = this.opacity;
+    const fillOpacity = this.fillOpacity;
     const lineStyle = cloneLineStyle(this.lineStyle);
     const margins = this.margins;
     const textAlignment = this.textAlignment;
@@ -601,6 +659,8 @@ export class EasyPdfInternal extends EasyPdf {
       this.position = position;
       this.foreColor = foreColor;
       this.fillColor = fillColor;
+      this.opacity = opacity;
+      this.fillOpacity = fillOpacity;
       this.lineStyle = lineStyle;
       this.margins = margins;
       this.textAlignment = textAlignment;

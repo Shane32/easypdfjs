@@ -179,8 +179,6 @@ export class PathState {
    * @param options - Optional line drawing options
    */
   drawLine(): void {
-    const page = this._easyPdfInternal.pdfPage;
-
     // Return if no segments exist
     if (this._segments.length === 0) {
       return;
@@ -190,7 +188,7 @@ export class PathState {
     // style HAS changed, we want to be able to draw the current path with the old style.
 
     // Generate path operators and add stroke operator
-    page.pushOperators(...this.generatePathOperators(), pdfStroke());
+    this._easyPdfInternal.pushDrawingOperators([...this.generatePathOperators(), pdfStroke()]);
   }
 
   /**
@@ -200,8 +198,6 @@ export class PathState {
    * @param eoFill - Whether to use even-odd fill rule
    */
   drawPolygon(border?: boolean, fill?: boolean, eoFill?: boolean): void {
-    const page = this._easyPdfInternal.pdfPage;
-
     // Return if no segments exist
     if (this._segments.length === 0) {
       return;
@@ -217,22 +213,25 @@ export class PathState {
     if (border) {
       if (eoFill) {
         // Fill with even-odd rule and stroke
-        page.pushOperators(...pathOperators, pdfEoFillStroke());
+        pathOperators.push(pdfEoFillStroke());
       } else if (fill) {
         // Fill and stroke
-        page.pushOperators(...pathOperators, pdfFillStroke());
+        pathOperators.push(pdfFillStroke());
       } else {
         // Just stroke
-        page.pushOperators(...pathOperators, pdfCloseStroke());
+        pathOperators.push(pdfCloseStroke());
       }
     } else if (eoFill) {
       // Fill with even-odd rule
-      page.pushOperators(...pathOperators, pdfEoFill());
+      pathOperators.push(pdfEoFill());
     } else if (fill) {
       // Fill
-      page.pushOperators(...pathOperators, pdfFill());
-    } else {
-      // No fill or stroke; do nothing
+      pathOperators.push(pdfFill());
+    }
+
+    if (border || fill || eoFill) {
+      const fillOpacity = fill || eoFill ? this._easyPdfInternal.fillOpacity : undefined;
+      this._easyPdfInternal.pushDrawingOperators(pathOperators, fillOpacity);
     }
 
     // Restore the position to the start point

@@ -114,11 +114,15 @@ fs.writeFileSync('document.pdf', pdfBytes);
 |---------------------------|-------------|
 | foreColor                 | Gets or sets the color for printing text, lines and borders |
 | fillColor                 | Gets or sets the color for filling polygons and drawing barcodes |
+| opacity                   | Gets or sets the default opacity for lines, borders, fills, text, pictures, barcodes, and QR codes. Defaults to `1` |
+| fillOpacity               | Gets or sets an opacity override for shape fills. Defaults to `undefined`, which uses `opacity` |
 | lineStyle                 | Gets or sets the style used to draw lines and borders |
 | lineStyle.capStyle        | Gets or sets the style used to draw the end of a line |
 | lineStyle.joinStyle       | Gets or sets the style used to draw joined line segments and borders |
 | lineStyle.dashStyle       | Gets or sets the dash style used to draw lines and borders |
 | lineStyle.width           | Gets or sets the pen width when drawing lines and borders |
+
+Opacity values range from `0` (transparent) to `1` (opaque). Set opacity before starting a path because changing either property finishes any pending line. Both settings carry across pages and are restored by `saveState()`.
 
 ### Text and Font Properties
 
@@ -282,7 +286,19 @@ pdf.moveTo(1, 5)
   .finishPolygon(true, true);
 ```
 
+Set `fillOpacity` to give a shape a translucent fill and an opaque border.
+
+```javascript
+const restore = pdf.saveState();
+pdf.opacity = 1;
+pdf.fillOpacity = 0.25;
+pdf.moveTo(1, 1).rectangle({ width: 2, height: 1, fill: true });
+restore();
+```
+
 ### Adding Images
+
+Pictures use `opacity`. The drawing opacity also applies to images that already have transparent pixels.
 
 ```javascript
 // In a browser environment
