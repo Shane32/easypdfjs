@@ -115,7 +115,7 @@ fs.writeFileSync('document.pdf', pdfBytes);
 | foreColor                 | Gets or sets the color for printing text, lines and borders |
 | fillColor                 | Gets or sets the color for filling polygons and drawing barcodes |
 | opacity                   | Gets or sets the default opacity for lines, borders, fills, text, pictures, barcodes, and QR codes. Defaults to `1` |
-| fillOpacity               | Gets or sets an opacity override for shape fills. Defaults to `undefined`, which uses `opacity` |
+| fillOpacity               | Gets or sets an opacity override for shape fills and pictures. Defaults to `undefined`, which uses `opacity` |
 | lineStyle                 | Gets or sets the style used to draw lines and borders |
 | lineStyle.capStyle        | Gets or sets the style used to draw the end of a line |
 | lineStyle.joinStyle       | Gets or sets the style used to draw joined line segments and borders |
@@ -298,7 +298,7 @@ restore();
 
 ### Adding Images
 
-Pictures use `opacity`. The drawing opacity also applies to images that already have transparent pixels.
+Pictures use `fillOpacity` when set and `opacity` otherwise. This value multiplies the opacity of each image pixel.
 
 ```javascript
 // In a browser environment

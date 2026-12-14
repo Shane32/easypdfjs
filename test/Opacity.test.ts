@@ -74,7 +74,7 @@ describe("Drawing opacity", () => {
     expect(pdf.fillOpacity).toBeUndefined();
   });
 
-  test("overrides only shape fills and uses drawing opacity for pictures, text, and codes", async () => {
+  test("overrides opacity for shape fills and pictures while text and codes use drawing opacity", async () => {
     const pdf = await EasyPdf.create();
     pdf.newPage({ width: 200, height: 200 });
     const image = await pdf.pdfDocument.embedPng(readFileSync(join(__dirname, "sample.png")));
@@ -89,6 +89,7 @@ describe("Drawing opacity", () => {
     pdf.moveTo(10, 120).barcode("101", { quietZone: false });
     pdf.moveTo(10, 160).qrCode([[true]], { quietZone: false });
     pdf.fillOpacity = undefined;
+    pdf.moveTo(40, 90).paintPicture(image, { width: 20 });
     pdf.moveTo(80, 10).rectangle(rectangle);
     pdf.opacity = 1;
     pdf.moveTo(140, 10).rectangle(rectangle);
@@ -98,9 +99,10 @@ describe("Drawing opacity", () => {
       { operator: "b", stroke: 0.6, fill: 0 },
       { operator: "f", fill: 0 },
       { operator: "TJ", fill: 0.6 },
+      { operator: "Do", fill: 0 },
+      { operator: "f", fill: 0.6 },
+      { operator: "f", fill: 0.6 },
       { operator: "Do", fill: 0.6 },
-      { operator: "f", fill: 0.6 },
-      { operator: "f", fill: 0.6 },
       { operator: "b", stroke: 0.6, fill: 0.6 },
       { operator: "b", stroke: 1, fill: 1 },
     ]);

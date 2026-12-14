@@ -289,7 +289,7 @@ export abstract class EasyPdf {
   abstract set opacity(value: number);
 
   /**
-   * Gets or sets the opacity override for shape fills. Use a finite value from 0 to 1,
+   * Gets or sets the opacity override for shape fills and pictures. Use a finite value from 0 to 1,
    * or set to undefined to use opacity. Defaults to undefined.
    * @remarks Changing this value finishes any pending line with its previous opacity.
    */
@@ -306,7 +306,7 @@ export abstract class EasyPdf {
   abstract set pictureAlignment(value: PictureAlignment);
 
   /**
-   * Paints a picture at the current drawing position using the current opacity
+   * Paints a picture at the current drawing position using `fillOpacity` if set, or `opacity` otherwise
    * @param image - The PDFImage to paint
    * @param options - Options for painting the image
    * @param options.dpi - Optional dots per inch for scaling (default: 96)
