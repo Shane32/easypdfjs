@@ -280,11 +280,15 @@ export abstract class EasyPdf {
   abstract get fillColor(): Color;
   abstract set fillColor(value: Color);
 
-  /** Gets or sets stroke opacity from 0 to 1. */
+  /**
+   * Gets the stroke opacity from 0 to 1, where 1 is opaque.
+   */
   abstract get opacity(): number;
   abstract set opacity(value: number);
 
-  /** Gets or sets nonstroking opacity from 0 to 1. Uses `opacity` when unset. */
+  /**
+   * Gets the nonstroking opacity from 0 to 1, where 1 is opaque. Uses `opacity` when unset.
+   */
   abstract get fillOpacity(): number | undefined;
   abstract set fillOpacity(value: number | undefined);
 
