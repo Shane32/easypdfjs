@@ -132,12 +132,16 @@ export class EasyPdfInternal extends EasyPdf {
 
   /** Applies the current line style and opacity to the PDF page */
   setLineStyle(): this {
-    const page = this.pdfPage;
-    this._lastSetLineStyle = applyLineStyle(page, this._lineStyle, this._lastSetLineStyle, this._pdf);
+    this._lastSetLineStyle = applyLineStyle(this.pdfPage, this._lineStyle, this._lastSetLineStyle, this._pdf);
+    this.applyOpacity();
+    return this;
+  }
 
+  private applyOpacity(): void {
     const fillOpacity = this._fillOpacity ?? this._opacity;
-    if (this._lastStrokeOpacity === this._opacity && this._lastFillOpacity === fillOpacity) return this;
+    if (this._lastStrokeOpacity === this._opacity && this._lastFillOpacity === fillOpacity) return;
 
+    const page = this.pdfPage;
     const pair = `${this._opacity},${fillOpacity}`;
     let key = this.opacityKeys.get(pair);
     if (!key) {
@@ -149,7 +153,6 @@ export class EasyPdfInternal extends EasyPdf {
     page.pushOperators(setGraphicsState(key));
     this._lastStrokeOpacity = this._opacity;
     this._lastFillOpacity = fillOpacity;
-    return this;
   }
 
   /** Ensures a page exists before performing operations */
