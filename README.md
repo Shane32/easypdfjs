@@ -298,8 +298,6 @@ restore();
 
 ### Adding Images
 
-Pictures use `fillOpacity` when set and `opacity` otherwise. This value multiplies the opacity of each image pixel.
-
 ```javascript
 // In a browser environment
 const imageUrl = 'path/to/image.jpg';
@@ -317,6 +315,10 @@ pdf.pictureAlignment = PictureAlignment.LeftTop;
 pdf.scaleMode = ScaleMode.Inches;
 pdf.paintPicture(image, { width: 3 });
 ```
+
+> **Note**
+>
+> Pictures use `fillOpacity` when set and `opacity` otherwise. This value multiplies the opacity of each image pixel.
 
 ### Adding Barcodes and QR Codes
 
