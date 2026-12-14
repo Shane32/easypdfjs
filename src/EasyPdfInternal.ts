@@ -378,7 +378,6 @@ export class EasyPdfInternal extends EasyPdf {
     this.pdfPage = this._pdf.addPage([pageWidth, pageHeight]);
     // Font resource names are page-local; embedded fonts remain document-wide.
     this.fontKeys.length = 0;
-    this._lastSetLineStyle = null;
     this.pdfPage.pushOperators(setStrokingColor(this._foreColor), setFillingColor(this._fillColor));
 
     // Set margins (convert to points if needed)
@@ -432,6 +431,7 @@ export class EasyPdfInternal extends EasyPdf {
   }
   set pdfPage(value: PDFPage) {
     this._pdfPageInternal = value;
+    this._lastSetLineStyle = null;
     this._lastStrokeOpacity = 1;
     this._lastFillOpacity = 1;
     this.opacityKeys.clear();
