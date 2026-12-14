@@ -114,8 +114,8 @@ fs.writeFileSync('document.pdf', pdfBytes);
 |---------------------------|-------------|
 | foreColor                 | Gets or sets the color for printing text, lines and borders |
 | fillColor                 | Gets or sets the color for filling polygons and drawing barcodes |
-| opacity                   | Gets or sets the default opacity for lines, borders, fills, text, pictures, barcodes, and QR codes. Defaults to `1` |
-| fillOpacity               | Gets or sets an opacity override for shape fills and pictures. Defaults to `undefined`, which uses `opacity` |
+| opacity                   | Gets or sets PDF stroking opacity for lines and borders. Defaults to `1` |
+| fillOpacity               | Gets or sets PDF nonstroking opacity for shape fills, text fills, pictures, barcodes, and QR codes. Defaults to `undefined`, which uses `opacity` |
 | lineStyle                 | Gets or sets the style used to draw lines and borders |
 | lineStyle.capStyle        | Gets or sets the style used to draw the end of a line |
 | lineStyle.joinStyle       | Gets or sets the style used to draw joined line segments and borders |

@@ -139,9 +139,9 @@ export class EasyPdfInternal extends EasyPdf {
     return this;
   }
 
-  /** Applies the drawing opacity, using the fill override for shape fills and pictures when requested. */
-  applyOpacity(useFillOpacity = false): void {
-    const fillOpacity = useFillOpacity ? (this._fillOpacity ?? this._opacity) : this._opacity;
+  /** Applies the PDF stroking and nonstroking opacity to the current page. */
+  applyOpacity(): void {
+    const fillOpacity = this._fillOpacity ?? this._opacity;
     if (this._lastStrokeOpacity === this._opacity && this._lastFillOpacity === fillOpacity) return;
 
     const page = this.pdfPage;
