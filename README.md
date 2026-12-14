@@ -114,15 +114,13 @@ fs.writeFileSync('document.pdf', pdfBytes);
 |---------------------------|-------------|
 | foreColor                 | Gets or sets the color for printing text, lines and borders |
 | fillColor                 | Gets or sets the color for filling polygons and drawing barcodes |
-| opacity                   | Gets or sets PDF stroking opacity for lines and borders. Defaults to `1` |
-| fillOpacity               | Gets or sets PDF nonstroking opacity for shape fills, text fills, pictures, barcodes, and QR codes. Defaults to `undefined`, which uses `opacity` |
+| opacity                   | Gets or sets stroke opacity |
+| fillOpacity               | Gets or sets opacity for fills, text, pictures, barcodes, and QR codes. Uses `opacity` when unset |
 | lineStyle                 | Gets or sets the style used to draw lines and borders |
 | lineStyle.capStyle        | Gets or sets the style used to draw the end of a line |
 | lineStyle.joinStyle       | Gets or sets the style used to draw joined line segments and borders |
 | lineStyle.dashStyle       | Gets or sets the dash style used to draw lines and borders |
 | lineStyle.width           | Gets or sets the pen width when drawing lines and borders |
-
-Opacity values range from `0` (transparent) to `1` (opaque). Set opacity before starting a path because changing either property finishes any pending line. Both settings carry across pages and are restored by `saveState()`.
 
 ### Text and Font Properties
 
@@ -318,7 +316,7 @@ pdf.paintPicture(image, { width: 3 });
 
 > **Note**
 >
-> Pictures use `fillOpacity` when set and `opacity` otherwise. This value multiplies the opacity of each image pixel.
+> Pictures use `fillOpacity` when set and `opacity` otherwise.
 
 ### Adding Barcodes and QR Codes
 

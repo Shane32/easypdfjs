@@ -280,19 +280,11 @@ export abstract class EasyPdf {
   abstract get fillColor(): Color;
   abstract set fillColor(value: Color);
 
-  /**
-   * Gets or sets PDF stroking opacity and the fallback for `fillOpacity`.
-   * Use a finite value from 0 (transparent) to 1 (opaque). Defaults to 1.
-   * @remarks Changing this value finishes any pending line with its previous opacity.
-   */
+  /** Gets or sets stroke opacity from 0 to 1. */
   abstract get opacity(): number;
   abstract set opacity(value: number);
 
-  /**
-   * Gets or sets PDF nonstroking opacity for shape fills, text fills, pictures, barcodes, and QR codes.
-   * Use a finite value from 0 to 1, or set to `undefined` to use `opacity`. Defaults to `undefined`.
-   * @remarks Changing this value finishes any pending line with its previous opacity.
-   */
+  /** Gets or sets nonstroking opacity from 0 to 1. Uses `opacity` when unset. */
   abstract get fillOpacity(): number | undefined;
   abstract set fillOpacity(value: number | undefined);
 
