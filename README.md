@@ -223,10 +223,13 @@ pdf.offsetTo(0, 0.5).writeLine("Added a half inch gap between the lines");
 | bezierCurveTo    | Adds a cubic Bezier curve segment using control points and end point as offsets from the current position |
 | finishLine       | Ends the line and draws it |
 | finishPolygon    | Ends a polygon and draws it |
+| clip             | Clips drawing to the current path or a specified rectangle and returns a function to restore the previous clip |
 | circle           | Draws a circle at the current drawing position |
 | ellipse          | Draws an ellipse at the current drawing position |
 | rectangle        | Draws a rectangle at the current drawing position |
 | cornerTo         | Adds a corner to the current path with optional bulge |
+
+Pass `{ x, y, width, height }` to specify a clip rectangle relative to the page margins in the current scale mode.
 
 ### Image Operations
 

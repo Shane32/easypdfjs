@@ -86,12 +86,16 @@ export class PathState {
     this._easyPdfInternal = easyPdfInternal;
   }
 
+  get hasPath(): boolean {
+    return this._segments.length > 0;
+  }
+
   /**
    * Checks if the line style has changed and draws the current path if needed
    */
   private checkLineStyleChanged(): void {
     // If we have segments and a stored line style
-    if (this._segments.length > 0) {
+    if (this.hasPath) {
       const currentLineStyle = this._easyPdfInternal.lineStyle;
 
       // Check if any line style properties have changed
@@ -131,10 +135,10 @@ export class PathState {
   }
 
   /**
-   * Generates path operators for the current path
+   * Generates path operators for the current path and clears its segments
    * @returns Array of PDF operators representing the path
    */
-  private generatePathOperators(): PDFOperator[] {
+  takePathOperators(): PDFOperator[] {
     // Create path operators starting with move to the start point
     const pathOperators: PDFOperator[] = [pdfMoveTo(this._start.x, this._start.y)];
 
@@ -182,7 +186,7 @@ export class PathState {
     const page = this._easyPdfInternal.pdfPage;
 
     // Return if no segments exist
-    if (this._segments.length === 0) {
+    if (!this.hasPath) {
       return;
     }
 
@@ -190,7 +194,7 @@ export class PathState {
     // style HAS changed, we want to be able to draw the current path with the old style.
 
     // Generate path operators and add stroke operator
-    page.pushOperators(...this.generatePathOperators(), pdfStroke());
+    page.pushOperators(...this.takePathOperators(), pdfStroke());
   }
 
   /**
@@ -203,7 +207,7 @@ export class PathState {
     const page = this._easyPdfInternal.pdfPage;
 
     // Return if no segments exist
-    if (this._segments.length === 0) {
+    if (!this.hasPath) {
       return;
     }
 
@@ -211,7 +215,7 @@ export class PathState {
     this.checkLineStyleChanged();
 
     // Generate path operators
-    const pathOperators = this.generatePathOperators();
+    const pathOperators = this.takePathOperators();
 
     // Add appropriate operators based on parameters
     if (border) {
